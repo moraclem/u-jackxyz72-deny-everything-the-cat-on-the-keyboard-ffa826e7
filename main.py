@@ -221,33 +221,87 @@ def monitor():
     poly([(150, 78), (420, 78), (240, 468), (86, 468)], (255, 255, 255), 0.10)
 
 
+def key_cap(x, y, w, h, label, scale=4, face=(228, 232, 238),
+            ink=(64, 70, 84), pressed=False):
+    """One chunky key cap: dark well, pale face, centred legend."""
+    if pressed:                    # sat on: sunk and shadowed
+        y += 5
+        face = shade(face, 0.78)
+    rrect(x, y + 5, x + w, y + h + 5, 9, (24, 26, 34))
+    rrect(x, y, x + w, y + h, 9, face)
+    rrect(x + 5, y + 4, x + w - 5, y + 13, 5, shade(face, 1.07))
+    if label:
+        text(x + (w - text_w(label, scale)) // 2,
+             y + (h - 7 * scale) // 2 + 2, label, scale, ink)
+
+
 def keyboard():
-    # perspective board across the bottom of the frame
-    poly([(16, 782), (1008, 782), (1024, 1006), (0, 1006)], (40, 42, 52))
-    poly([(32, 796), (992, 796), (1008, 990), (16, 990)], (58, 62, 76))
-    rows = ["QWERTYUIOP", "ASDFGHJKL;", "ZXCVBNM,."]
+    # Back row only, drawn before the cat: the board runs behind the
+    # body, so these caps peek out at both flanks. The rows the cat is
+    # actually sitting on are drawn later, in front of the belly.
+    poly([(16, 780), (1008, 780), (1020, 862), (4, 862)], (40, 42, 52))
+    poly([(30, 792), (994, 792), (1004, 852), (20, 852)], (58, 62, 76))
+    for i, ch in enumerate("QWERTYUIOP"):
+        x = 44 + i * 94
+        if 200 < x < 680:          # hidden behind the loaf
+            continue
+        key_cap(x, 798, 82, 46, ch, scale=3)
+
+
+def foreground_keyboard():
+    """The near half of the board, in front of the belly.
+
+    Two full labelled rows plus a space-bar row span the whole width,
+    so the cat reads as planted ON the keyboard at thumbnail size
+    instead of standing in front of the screen. The big red DELETE
+    cap is part of this deck, two rows tall at the right end.
+    """
+    # board slab with a lit top rim the belly rests against
+    poly([(8, 840), (1016, 840), (1024, 1024), (0, 1024)], (34, 36, 46))
+    poly([(20, 850), (1004, 850), (1012, 1024), (12, 1024)], (62, 66, 80))
+    line(22, 852, 1002, 852, 3, (150, 158, 176), 0.8)
+    # weight shadow where the loaf presses the deck down
+    ellipse(452, 858, 252, 17, (18, 18, 24), 0.45)
+
+    rows = ["ASDFGHJ", "ZXCVBNM"]
     for r, row in enumerate(rows):
-        y = 808 + r * 50
-        kw = 74 if r < 2 else 78
-        x0 = 44 + r * 26
+        y = 866 + r * 62
         for i, ch in enumerate(row):
-            x = x0 + i * (kw + 10)
-            if 210 < x < 660:     # middle is under the cat body
-                continue
-            rrect(x, y + 4, x + kw, y + 46, 8, (30, 32, 40))
-            rrect(x, y, x + kw, y + 42, 8, (226, 230, 236))
-            text(x + kw // 2 - 7, y + 10, ch, 3, (70, 76, 90))
-    # space bar, half sat on
-    rrect(230, 950, 640, 990, 9, (30, 32, 40))
-    rrect(230, 946, 640, 986, 9, (216, 222, 230))
-    # the big red DELETE key the paw is planted on, pressed down
-    for rad, al in [(120, 0.16), (92, 0.22), (66, 0.30)]:
-        ring(846, 896, rad, rad * 0.55, 5, (255, 90, 90), al)
-    rrect(716, 838, 976, 982, 14, (120, 24, 26))
-    rrect(716, 832, 976, 976, 14, RED)
-    rrect(716, 832, 976, 866, 14, (238, 96, 92))
-    text(846 - text_w("DELETE", 6) // 2, 928, "DELETE", 6,
+            # centre caps are squashed flat under the cat's weight
+            sunk = (r == 0 and i in (3, 4)) or (r == 1 and i == 3)
+            key_cap(28 + i * 98, y, 88, 52, ch, pressed=sunk)
+
+    # bottom row: modifiers, a long space bar, ENTER under DELETE
+    key_cap(28, 990, 118, 28, "CTRL", scale=3)
+    key_cap(156, 990, 452, 28, "")
+    key_cap(618, 990, 86, 28, "ALT", scale=3)
+    key_cap(726, 990, 268, 28, "ENTER", scale=3)
+
+    # the big red DELETE cap, integrated into the deck, pressed down
+    for rad, al in [(128, 0.15), (98, 0.20), (70, 0.28)]:
+        ring(860, 912, rad, rad * 0.52, 5, (255, 90, 90), al)
+    rrect(726, 872, 994, 984, 14, (110, 22, 24))
+    rrect(726, 866, 994, 978, 14, RED)
+    rrect(734, 872, 986, 902, 12, (240, 100, 94))
+    text(860 - text_w("DELETE", 6) // 2, 932, "DELETE", 6,
          (255, 240, 235))
+
+    # Belly and haunches spilling over the deck's top edge: the loaf
+    # sits on the back rows while the front rows stay in front of it.
+    # Wide overlapping masses in the body's own colours, no outline,
+    # so it merges with the belly above instead of reading as a disc.
+    ellipse(238, 838, 118, 36, ORANGE)       # left haunch
+    ellipse(666, 838, 104, 34, ORANGE)       # right haunch
+    ellipse(452, 836, 238, 42, ORANGE)       # belly proper
+    # cream bib spilling down the middle, merging with the bib above
+    ellipse(452, 838, 158, 44, CREAM)
+    fur(290, 840, 110, 28, ORANGE, 450, 12)
+    fur(624, 840, 104, 26, ORANGE, 400, 12)
+    fur(452, 844, 146, 32, CREAM, 220, 13)
+    # tie blade redrawn over the spill, tip nearly touching the G cap
+    poly([(452, 740), (429, 802), (452, 876), (476, 802)], RED)
+    line(440, 782, 465, 758, 7, (255, 210, 120), 0.8)
+    line(443, 828, 468, 802, 7, (255, 210, 120), 0.8)
 
 
 def fur(cx, cy, rx, ry, base, count, length=16):
@@ -349,20 +403,31 @@ def cat():
     line(440, 780, 466, 756, 7, (255, 210, 120), 0.8)
     line(444, 828, 470, 802, 7, (255, 210, 120), 0.8)
 
-    # right foreleg reaching down, paw planted hard on DELETE
-    line(632, 752, 812, 866, 52, ORANGE)
-    line(632, 752, 812, 866, 52, shade(ORANGE, 1.07), 0.35)
-    fur(722, 810, 88, 56, ORANGE, 500, 12)
-    ellipse(846, 884, 86, 48, shade(ORANGE, 0.95))   # paw squashing key
-    ellipse(846, 878, 82, 44, ORANGE)
+    # (the planted paws are drawn after the foreground deck, below,
+    # so they land on top of the keys instead of behind them)
+
+
+def planted_paws():
+    """Paws on the foreground deck: fore paw squashing DELETE, one
+    hind foot sprawled along the space bar. Drawn last so the deck
+    never swallows them."""
+    # right foreleg reaching down across the deck's top rim
+    line(632, 752, 824, 874, 52, ORANGE)
+    line(632, 752, 824, 874, 52, shade(ORANGE, 1.07), 0.35)
+    fur(730, 814, 90, 56, ORANGE, 500, 12)
+    ellipse(860, 894, 86, 46, shade(ORANGE, 0.95))   # paw squashing key
+    ellipse(860, 888, 82, 42, ORANGE)
     for dx in (-56, -19, 19, 56):                     # toe separations
-        line(846 + dx, 850, 846 + dx, 886, 5, ORANGE_D, 0.8)
-    fur(846, 878, 76, 40, ORANGE, 420, 10)
-    # hind paw sprawled on the space bar, also guilty
-    ellipse(330, 958, 96, 40, ORANGE)
-    for dx in (-52, -18, 18, 52):
-        line(330 + dx, 934, 330 + dx, 964, 5, ORANGE_D, 0.8)
-    fur(330, 958, 88, 34, ORANGE, 320, 9)
+        line(860 + dx, 862, 860 + dx, 896, 5, ORANGE_D, 0.8)
+    fur(860, 888, 76, 38, ORANGE, 420, 10)
+    # both hind feet sprawled along the space bar, also guilty: two
+    # feet planted on the bottom row is what sells the sitting pose
+    for fx in (330, 566):
+        ellipse(fx, 1002, 92, 30, shade(ORANGE, 0.95))
+        ellipse(fx, 998, 88, 27, ORANGE)
+        for dx in (-50, -17, 17, 50):        # toe separations
+            line(fx + dx, 978, fx + dx, 1008, 6, ORANGE_D, 0.95)
+        fur(fx, 996, 80, 20, ORANGE, 300, 9)
 
 
 def finish():
@@ -402,8 +467,10 @@ def write_png(path):
 def main():
     background()
     monitor()
-    keyboard()
+    keyboard()              # back row, behind the cat
     cat()
+    foreground_keyboard()   # front rows, in front of the belly
+    planted_paws()          # paws land on top of those keys
     finish()
     out = "/output/entry.png"
     try:
